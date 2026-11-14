@@ -102,7 +102,7 @@ export default function Recomendacion() {
                 <div className="stat-card-value">{resultado.consumo_diario_promedio ?? "—"} m</div>
                 {resultado.consumo_estimado && (
                   <div className="text-muted" style={{ fontSize: 12 }}>
-                    Sin ventas en 90 días (posible quiebre): se usa el consumo esperado según el historial
+                    Sin ventas en {resultado.ventana_consumo_dias ?? 30} días (posible quiebre): se usa el consumo esperado según el historial
                   </div>
                 )}
               </div>

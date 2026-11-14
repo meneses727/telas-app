@@ -12,25 +12,25 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+
 from app.models.importacion import VentaHistorica, InventarioSnapshot
 from app.models.tela import Tela
 from app.services import mineria as servicio_mineria
 from app.services import motor_difuso as servicio_motor
 
-# Consumo diario = venta de los últimos 90 días / 90. Con 30 días, una venta grande
-# y aislada (un cliente que compra decenas de rollos en un día) inflaba el consumo y
-# el modelo compraba de más; con 90 días ese pico se amortigua (prueba con los datos
-# reales de la empresa, marzo a noviembre de 2026).
-VENTANA_CONSUMO_DIAS = 90
+# Consumo diario = venta de los últimos W días / W. W se calibra con los datos de
+# cada empresa (configuración del sistema); con los datos de la empresa, W = 30
+# días: una ventana más larga reacciona tarde cuando la venta sube.
+VENTANA_CONSUMO_DIAS = settings.modelo_ventana_consumo_dias
 DIAS_POR_MES = 30
 # El stock se revisa cada semana, pero se pide cada 3 semanas. Un pedido hecho hoy
 # debe cubrir el plazo del proveedor más los 14 días hasta el siguiente pedido.
 CICLO_PEDIDO_SEMANAS = 3
 DIAS_HASTA_SIGUIENTE_PEDIDO = (CICLO_PEDIDO_SEMANAS - 1) * 7
 # H: días de stock que se busca dejar cuando llegue el pedido, con R* = 100 %.
-# Con 15 días el modelo mantiene el nivel de inventario de la empresa; con 30
-# mantenía alrededor de 30 % más (prueba con los datos reales de la empresa).
-HORIZONTE_REPOSICION_DIAS = 15
+# También se calibra con los datos de cada empresa; con los de la empresa, H = 10.
+HORIZONTE_REPOSICION_DIAS = settings.modelo_margen_h_dias
 # Plazo típico de los proveedores de la empresa (entre 50 y 70 días). Se usa
 # solo si la tela no tiene un proveedor con su propio plazo registrado.
 PLAZO_ENTREGA_DEFECTO_DIAS = 60
@@ -124,9 +124,9 @@ def cobertura_dias_tela(db: Session, tela_id: int, fecha_referencia: date | None
 
 
 def cobertura_maxima_llegada(db: Session) -> float:
-    """Cobertura a la llegada que se busca con R* = 100 % (H = 15 días): dentro
-    de la zona adecuada (7 a 30 días), lejos del exceso (desde 40 días, dato de la
-    jefa de planificación)."""
+    """Cobertura a la llegada que se busca con R* = 100 % (margen H, calibrado
+    con los datos de la empresa): dentro de la zona adecuada, lejos del exceso
+    (desde 40 días, dato de la jefa de planificación)."""
     return float(HORIZONTE_REPOSICION_DIAS)
 
 
@@ -134,7 +134,7 @@ def _cantidad_a_pedir(db: Session, pct_reposicion: float, info_cobertura: dict, 
     """Convierte el % de reposición del motor en metros y rollos (Sección 3.6).
 
     R* fija cuántos días de stock deben quedar cuando llegue el pedido, como
-    fracción de H (15 días). Se pide lo que falta para que la posición de
+    fracción del margen H. Se pide lo que falta para que la posición de
     inventario cubra el horizonte del pedido (plazo del proveedor + días hasta el
     siguiente pedido) más esos días, redondeado a rollos enteros.
     """
@@ -164,6 +164,7 @@ def generar_recomendacion_compra(db: Session, tela_id: int, fecha_referencia: da
         "en_transito_metros": info_cobertura.get("en_transito"),
         "plazo_entrega_dias": info_cobertura.get("plazo_entrega_dias"),
         "ciclo_pedido_semanas": CICLO_PEDIDO_SEMANAS,
+        "ventana_consumo_dias": VENTANA_CONSUMO_DIAS,
         "horizonte_pedido_dias": info_cobertura.get("horizonte_pedido_dias"),
         "consumo_diario_promedio": info_cobertura["consumo_diario"],
         # Una cobertura infinita (stock sin ninguna venta en el historial) no se

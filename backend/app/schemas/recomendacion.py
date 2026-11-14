@@ -32,6 +32,7 @@ class RecomendacionCalculoOut(BaseModel):
     en_transito_metros: Optional[float] = None
     plazo_entrega_dias: Optional[int] = None
     ciclo_pedido_semanas: Optional[int] = None
+    ventana_consumo_dias: Optional[int] = None
     horizonte_pedido_dias: Optional[int] = None
     consumo_diario_promedio: Optional[float] = None
     cobertura_dias: Optional[float] = None

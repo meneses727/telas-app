@@ -8,6 +8,12 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60
     environment: str = "development"
     allowed_origins: str = "*"  # dominio(s) del frontend separados por coma, en producción
+    # Parámetros del modelo que se calibran con los datos de cada empresa
+    # (variables de entorno MODELO_VENTANA_CONSUMO_DIAS y MODELO_MARGEN_H_DIAS).
+    # Valores calibrados con los datos de la empresa: mayo a julio de 2026 para
+    # elegirlos y agosto a noviembre de 2026 para probarlos.
+    modelo_ventana_consumo_dias: int = 30
+    modelo_margen_h_dias: float = 10.0
 
     @property
     def lista_origenes_permitidos(self) -> list[str]:
