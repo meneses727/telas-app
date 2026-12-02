@@ -6,3 +6,15 @@ node_modules/
 dist/
 *.log
 .DS_Store
+
+# evaluación
+evaluacion/resultados/
+evaluacion/datos_demo/
+evaluacion/datos_empresa/
+__pycache__/
+.pytest_cache/
+evaluacion/resultados_empresa/
+evaluacion/resultados_calibracion/
+evaluacion/validacion_experta/
+evaluacion/datos_externos/
+evaluacion/validacion/

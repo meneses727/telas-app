@@ -1,0 +1,23 @@
+{
+  "carpeta_datos": "datos_empresa",
+  "base_reglas_principal": "experta",
+  "parametros_modelo": {
+    "ventana_consumo_dias": 60,
+    "margen_h_dias": 10,
+    "margen_z_variabilidad": 1.65,
+    "ciclo_pedido_semanas": 3,
+    "meses_minimos_estacionalidad": 24
+  },
+  "umbral_sobrestock_dias": 60,
+  "RS_z_nivel_servicio": 1.65,
+  "RS_ventana_dias": 90,
+  "alfa": 0.05,
+  "carpeta_resultados": "resultados_calibracion",
+  "inicio_prueba": "2025-06-01",
+  "fin_prueba": "2025-11-30",
+  "politicas": [
+    "difuso_experta",
+    "RS_clasica"
+  ],
+  "curva_R_fijo": []
+}

@@ -1,0 +1,52 @@
+{
+  "carpeta_datos": "datos_demo",
+  "carpeta_resultados": "resultados",
+  "inicio_prueba": "2026-08-01",
+  "fin_prueba": "2026-11-30",
+  "base_reglas_principal": "actual",
+  "parametros_modelo": {
+    "ventana_consumo_dias": 60,
+    "margen_h_dias": 10,
+    "margen_z_variabilidad": 1.0,
+    "ciclo_pedido_semanas": 3,
+    "meses_minimos_estacionalidad": 12
+  },
+  "politicas": [
+    "difuso_actual",
+    "difuso_extendida",
+    "ablacion_R_fijo_50",
+    "sin_estacionalidad",
+    "RS_clasica",
+    "empresa_real"
+  ],
+  "curva_R_fijo": [
+    0,
+    25,
+    50,
+    75,
+    100
+  ],
+  "sensibilidad": {
+    "margen_h_dias": [
+      5,
+      10,
+      20,
+      30,
+      45
+    ],
+    "ventana_consumo_dias": [
+      14,
+      30,
+      60
+    ],
+    "factor_plazo": [
+      0.8,
+      1.0,
+      1.2
+    ]
+  },
+  "umbral_sobrestock_dias": 40,
+  "RS_z_nivel_servicio": 1.65,
+  "RS_ventana_dias": 90,
+  "alfa": 0.05
+}

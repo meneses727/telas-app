@@ -11,7 +11,7 @@ Los cortes Crítica/Adecuada/Exceso usados aquí son una clasificación nítida
 (para mostrar un estado único por tela en la tabla), distinta de los grados
 difusos del motor Mamdani (que sí permiten pertenencia parcial a varios
 conjuntos a la vez). Se alinean con los mismos puntos de corte cargados en
-`seed_difuso.py` para no mostrarle al planificador dos nociones distintas
+`app/modelo/config_difusa.py` para no mostrarle al planificador dos nociones distintas
 de "crítico".
 """
 from datetime import date
@@ -23,7 +23,7 @@ from app.services.recomendacion import cobertura_dias_tela
 
 # Cobertura a la llegada (días que quedarán cuando llegue un pedido hecho hoy).
 DIAS_COBERTURA_CRITICA = 7  # coincide con el punto 'd' del conjunto Crítica
-DIAS_COBERTURA_EXCESO = 40  # coincide con el punto 'b' del conjunto Exceso (dato de la jefa)
+DIAS_COBERTURA_EXCESO = 40  # coincide con el punto 'b' del conjunto Exceso (dato de la jefa de planificación)
 DIAS_ANIO = 365
 
 

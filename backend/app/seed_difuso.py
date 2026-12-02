@@ -1,91 +1,32 @@
-"""Carga inicial del motor difuso: variables, conjuntos y la base de reglas.
+"""Carga inicial del motor difuso: variables, conjuntos y base de reglas.
 
-IMPORTANTE: la base de 12 reglas cargada aquí es un BORRADOR propuesto con
-lógica estándar de gestión de inventarios (cobertura crítica → siempre
-reponer; exceso → casi nunca reponer salvo demanda alta y ascendente a la
-vez). Falta validarla con la jefa de planificación de Corporación Textil
-Montalvan antes de usarla para decisiones reales. El diseño es:
-  - Cobertura a la llegada (días): Crítica / Adecuada / Exceso (3 conjuntos)
-  - Demanda relativa (ratio real/esperado): Normal / Alta (2 conjuntos)
-  - Tendencia (score -1..1): Estable / Ascendente         (2 conjuntos)
-  → 3 x 2 x 2 = 12 reglas (no 27; ver nota de diseño en el chat con Adrián).
+Las bases están definidas en `app/modelo/config_difusa.py` (las mismas que usa
+la evaluación offline):
+  - actual:    3 entradas con 3/2/2 conjuntos y 3 de salida → 12 reglas.
+  - extendida: agrega demanda Baja, tendencia Descendente y salida Nula
+               → 13 conjuntos y 27 reglas.
+  - experta_lisa / experta_estampada: la extendida ajustada con la validación de
+               la jefa de planificación (exceso desde 60 días; regla 5 con colchón
+               Medio en telas de color entero y Bajo en estampadas). RECOMENDADA.
+Ambas son BORRADORES que deben validarse con la jefa de planificación del caso
+de estudio antes de usarse para decisiones reales. Elegir la base según los
+resultados de `evaluacion/backtest.py`.
 
-Uso: python -m app.seed_difuso
+Uso: python -m app.seed_difuso [actual|extendida|experta_lisa|experta_estampada]   (por defecto: experta_lisa)
+El sistema carga una sola base; para usar una base distinta por tipo de tela hace
+falta agregar el tipo a la tabla de telas (pendiente para el sistema del próximo ciclo).
 """
+import sys
+
 from app.core.database import SessionLocal
 from app.models.motor_difuso import VariableLinguistica, ConjuntoDifuso, ReglaDifusa
-
-# La cobertura es la "cobertura a la llegada": días de stock que quedarán cuando
-# llegue un pedido hecho hoy (posición de inventario / consumo − plazo del
-# proveedor). Así los conjuntos no dependen del plazo de cada proveedor (50 a 70
-# días en la empresa):
-#   - Crítica: por debajo de R días a la llegada (revisión semanal, R = 7), la tela
-#     se agota antes de que llegue el pedido de la siguiente revisión.
-#   - Exceso: desde 40 días a la llegada (dato de la jefa de planificación).
-PERIODO_REVISION_DIAS = 7
-EXCESO_DIAS = 40
-R = PERIODO_REVISION_DIAS
-
-# (nombre_variable, minimo, maximo, [(etiqueta, a, b, c, d), ...])
-VARIABLES = [
-    (
-        "cobertura",
-        0,
-        60,
-        [
-            ("Crítica", 0, 0, 0, R),
-            ("Adecuada", 0, R, EXCESO_DIAS - 10, EXCESO_DIAS),
-            ("Exceso", EXCESO_DIAS - 10, EXCESO_DIAS, 60, 60),
-        ],
-    ),
-    (
-        "demanda_relativa",
-        0,
-        2.5,
-        [
-            ("Normal", 0, 0, 1.0, 1.3),
-            ("Alta", 1.1, 1.5, 2.5, 2.5),
-        ],
-    ),
-    (
-        "tendencia",
-        -1,
-        1,
-        [
-            ("Estable", -1, -1, -0.1, 0.15),
-            ("Ascendente", 0.0, 0.3, 1, 1),
-        ],
-    ),
-    (
-        "reposicion",
-        0,
-        100,
-        [
-            ("Baja", 0, 0, 15, 30),
-            ("Media", 20, 45, 45, 70),
-            ("Alta", 55, 75, 100, 100),
-        ],
-    ),
-]
-
-# (codigo, cobertura, demanda, tendencia, reposicion)
-REGLAS = [
-    ("R01", "Crítica", "Normal", "Estable", "Alta"),
-    ("R02", "Crítica", "Normal", "Ascendente", "Alta"),
-    ("R03", "Crítica", "Alta", "Estable", "Alta"),
-    ("R04", "Crítica", "Alta", "Ascendente", "Alta"),
-    ("R05", "Adecuada", "Normal", "Estable", "Baja"),
-    ("R06", "Adecuada", "Normal", "Ascendente", "Media"),
-    ("R07", "Adecuada", "Alta", "Estable", "Media"),
-    ("R08", "Adecuada", "Alta", "Ascendente", "Alta"),
-    ("R09", "Exceso", "Normal", "Estable", "Baja"),
-    ("R10", "Exceso", "Normal", "Ascendente", "Baja"),
-    ("R11", "Exceso", "Alta", "Estable", "Baja"),
-    ("R12", "Exceso", "Alta", "Ascendente", "Media"),
-]
+from app.modelo.config_difusa import BASES
 
 
-def run():
+def run(nombre_base: str = "experta_lisa"):
+    if nombre_base not in BASES:
+        raise SystemExit(f"Base desconocida '{nombre_base}'. Opciones: {', '.join(BASES)}")
+    variables, reglas = BASES[nombre_base]
     db = SessionLocal()
     try:
         db.query(ReglaDifusa).delete()
@@ -93,32 +34,21 @@ def run():
         db.query(VariableLinguistica).delete()
         db.commit()
 
-        for nombre, minimo, maximo, conjuntos in VARIABLES:
-            variable = VariableLinguistica(nombre=nombre, minimo=minimo, maximo=maximo)
+        for nombre, var in variables.items():
+            variable = VariableLinguistica(nombre=nombre, minimo=var["minimo"], maximo=var["maximo"])
             db.add(variable)
             db.flush()
-            for etiqueta, a, b, c, d in conjuntos:
+            for etiqueta, a, b, c, d in var["conjuntos"]:
                 db.add(ConjuntoDifuso(variable_id=variable.id, etiqueta=etiqueta, a=a, b=b, c=c, d=d))
+        for r in reglas:
+            db.add(ReglaDifusa(codigo=r["codigo"], cobertura=r["cobertura"], demanda_relativa=r["demanda_relativa"],
+                               tendencia=r["tendencia"], reposicion=r["reposicion"], peso=r["peso"], activa=True))
         db.commit()
-
-        for codigo, cobertura, demanda, tendencia, reposicion in REGLAS:
-            db.add(
-                ReglaDifusa(
-                    codigo=codigo,
-                    cobertura=cobertura,
-                    demanda_relativa=demanda,
-                    tendencia=tendencia,
-                    reposicion=reposicion,
-                    peso=1.0,
-                    activa=True,
-                )
-            )
-        db.commit()
-
-        print(f"Motor difuso cargado: {len(VARIABLES)} variables, {len(REGLAS)} reglas (borrador).")
+        n_conj = sum(len(v["conjuntos"]) for v in variables.values())
+        print(f"Motor difuso cargado (base '{nombre_base}'): {n_conj} conjuntos, {len(reglas)} reglas (borrador).")
     finally:
         db.close()
 
 
 if __name__ == "__main__":
-    run()
+    run(sys.argv[1] if len(sys.argv) > 1 else "experta_lisa")
